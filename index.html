@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visible Authorship Studio scaffold, Ariba Batool</title>
+<style>
+  :root{--ink:#211a2e;--paper:#fdf7ee;--card:#ffffff;--accent:#0f766e;--plum:#3b1d4f;--warn:#9a3412;--border:#cbbfa8}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,sans-serif;background:var(--paper);color:var(--ink);margin:0;padding:24px;line-height:1.55}
+  main{max-width:820px;margin:auto}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--plum);color:#fff;padding:12px 18px;border-radius:0 0 10px 0}
+  .skip:focus{left:0}
+  .banner{background:var(--plum);color:#fff;padding:14px 16px;border-radius:12px}
+  fieldset{border:1px solid var(--border);border-radius:14px;background:var(--card);margin:20px 0;padding:8px 20px 20px}
+  legend{font-weight:700;padding:0 8px}
+  label{display:block;margin:16px 0 6px;font-weight:650}
+  .hint{font-weight:400;color:#4c4457;font-size:.94rem}
+  input,textarea{width:100%;padding:12px;border:1px solid #8a7f72;border-radius:9px;font:inherit;background:#fff}
+  button{background:var(--accent);color:#fff;border:0;padding:12px 20px;min-height:44px;border-radius:999px;margin:8px 8px 0 0;font:inherit;cursor:pointer}
+  button.secondary{background:#fff;color:var(--ink);border:2px solid var(--accent)}
+  button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #e4572e;outline-offset:2px}
+  output{display:block;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:18px;white-space:pre-wrap}
+  .errors{color:var(--warn);font-weight:650}
+  ol.strip li{margin:8px 0}
+  .pending{color:var(--warn);font-weight:650}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+  @media (max-width:640px){body{padding:14px}button{width:100%;margin-right:0}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<main id="main">
+  <p class="banner"><strong>AI-assisted scaffold.</strong> Prepared 31 December 2026 as a learning reference for Ariba Batool. Not completed personal work, not published as her own project, not submitted. A project becomes portfolio evidence only after she creates genuine work, records dated personal decisions, and can defend them.</p>
+  <h1>Visible Authorship Studio</h1>
+  <p>AI-assisted creative work often hides human decisions. This workflow card records the prompt, tool, human edits, selection reason, and rights check for one piece of work, so authorship can be shown honestly instead of claimed.</p>
+
+  <form id="card" novalidate>
+    <fieldset>
+      <legend>The work</legend>
+      <label for="title">Title of the work</label>
+      <input id="title" name="title" autocomplete="off">
+      <label for="prompt">Your exact prompt <span class="hint">(copy it as written, do not tidy it afterwards)</span></label>
+      <textarea id="prompt" name="prompt" rows="3"></textarea>
+      <label for="tool">Tool used</label>
+      <input id="tool" name="tool" autocomplete="off">
+      <label for="model">Model, if known <span class="hint">(optional, leave blank if unknown, never guess)</span></label>
+      <input id="model" name="model" autocomplete="off">
+      <label for="dateCreated">Date created <span class="hint">(optional, format YYYY-MM-DD)</span></label>
+      <input id="dateCreated" name="dateCreated" inputmode="numeric" placeholder="2027-01-20">
+    </fieldset>
+    <fieldset>
+      <legend>Your human contribution</legend>
+      <label for="humanEdits">What you personally changed, redrew, rewrote, or decided</label>
+      <textarea id="humanEdits" name="humanEdits" rows="3"></textarea>
+      <label for="selectionReason">Why you selected this version over the others</label>
+      <textarea id="selectionReason" name="selectionReason" rows="2"></textarea>
+      <label for="rightsCheck">Rights and consent check <span class="hint">(for example: own prompt, no third-party image, people shown gave consent)</span></label>
+      <textarea id="rightsCheck" name="rightsCheck" rows="2"></textarea>
+      <label for="collaborators">Collaborators <span class="hint">(optional, name exact roles)</span></label>
+      <input id="collaborators" name="collaborators" autocomplete="off">
+      <label for="finalLink">Link to final work <span class="hint">(optional)</span></label>
+      <input id="finalLink" name="finalLink" inputmode="url" autocomplete="off">
+    </fieldset>
+    <button id="build" type="button">Build authorship statement</button>
+    <button id="export" type="button" class="secondary">Export workflow card</button>
+    <button id="reset" type="button" class="secondary">Reset</button>
+  </form>
+
+  <p id="errors" class="errors" role="alert"></p>
+  <output id="out" aria-live="polite">Complete the required fields, then build the statement. Missing provenance is reported, never filled in for you.</output>
+  <h2>Process strip</h2>
+  <ol class="strip" id="strip"></ol>
+</main>
+<script src="authorship-logic.js"></script>
+<script>
+  var fields = ["title","prompt","tool","model","dateCreated","humanEdits","selectionReason","rightsCheck","collaborators","finalLink"];
+  var labels = {title:"Title",prompt:"Exact prompt",tool:"Tool",humanEdits:"Human edits",selectionReason:"Selection reason",rightsCheck:"Rights and consent check"};
+  function readRecord(){ var r={}; fields.forEach(function(k){ r[k]=document.getElementById(k).value; }); return r; }
+  function renderStrip(record){
+    var strip = document.getElementById("strip");
+    strip.innerHTML = "";
+    processStrip(record).forEach(function(s){
+      var li = document.createElement("li");
+      li.textContent = s.step + (s.detail ? ": " + s.detail : " ");
+      if (s.status === "pending") { var span=document.createElement("span"); span.className="pending"; span.textContent="(to record)"; li.appendChild(span); }
+      strip.appendChild(li);
+    });
+  }
+  renderStrip(emptyRecord());
+  document.getElementById("build").addEventListener("click", function(){
+    var record = readRecord();
+    var result = buildAuthorshipStatement(record);
+    var errors = document.getElementById("errors");
+    if (!result.ok) {
+      errors.textContent = "Still to record: " + result.missing.map(function(k){ return labels[k] || k; }).join(", ") + ".";
+      document.getElementById("out").textContent = "No statement yet. An authorship claim needs prompt, tool, human edits, selection reason, and a rights check.";
+      document.getElementById(result.missing[0]).focus();
+    } else {
+      errors.textContent = "";
+      var c = completeness(record);
+      document.getElementById("out").textContent = result.statement + "\n\nRecord completeness: " + c.filled + " of " + c.total + " fields (" + c.percent + "%). Completeness measures the record, not artistic quality.";
+    }
+    renderStrip(record);
+  });
+  document.getElementById("export").addEventListener("click", function(){
+    var record = readRecord();
+    document.getElementById("errors").textContent = "";
+    document.getElementById("out").textContent = exportCardMarkdown(record);
+    renderStrip(record);
+  });
+  document.getElementById("reset").addEventListener("click", function(){
+    document.getElementById("card").reset();
+    document.getElementById("errors").textContent = "";
+    document.getElementById("out").textContent = "Complete the required fields, then build the statement.";
+    renderStrip(emptyRecord());
+    document.getElementById("title").focus();
+  });
+</script>
+</body>
+</html>
